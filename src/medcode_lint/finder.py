@@ -33,7 +33,7 @@ class Place:
 def find_codes(text: str, known: Container[str]) -> dict[str, list[Place]]:
     """Known codes, without their dot, and where they are.
 
-    M54.5 could also be a part number or a version, so a file needs a few known codes, or some
+    E11.9 could also be a part number or a version, so a file needs a few known codes, or some
     mention of diagnoses, before any of them count. Codes written without the dot look like many
     other things and need stronger evidence. Codes of three characters, such as R05, are only read
     from files that already passed.
