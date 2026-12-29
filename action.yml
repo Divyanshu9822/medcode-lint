@@ -1,0 +1,31 @@
+name: medcode-lint
+description: Finds discontinued US medical codes in your software
+author: Divyanshu Prasad
+branding:
+  icon: activity
+  color: blue
+
+inputs:
+  path:
+    description: Folder or file to check
+    default: "."
+  only-new:
+    description: In pull requests, only report codes on lines the pull request adds (true or false)
+    default: "false"
+  sarif:
+    description: Where to write a SARIF report. Leave empty for none.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+        ignore-empty-workdir: true
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/tools/run_action.sh"
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        ONLY_NEW: ${{ inputs.only-new }}
+        SARIF: ${{ inputs.sarif }}
