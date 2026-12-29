@@ -36,7 +36,7 @@ uv run ruff check .
 uv run ruff format .
 ```
 
-Add a test for what you change, and open a pull request. The tests run there on Linux, Windows and macOS, and have to pass before it is merged. For a bigger change, open an issue first so we can agree on it.
+Add a test for what you change, and open a pull request. The tests run there on Linux and Windows, and have to pass before it is merged. macOS is tested once a week. For a bigger change, open an issue first so we can agree on it.
 
 The tool has no dependencies, and new ones need a good reason.
 
