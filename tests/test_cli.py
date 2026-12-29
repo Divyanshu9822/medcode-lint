@@ -14,15 +14,21 @@ def test_text(capsys):
     output = capsys.readouterr().out
     assert "M54.5  Low back pain\n  was discontinued on 1 October 2021" in output
     assert "billing.js:4" in output
-    assert "Left alone because the replacement is in the same file: N18.3." in output
+    assert "L30.8 stops on 1 April 2027, use L30.81, L30.89" in output
+    assert "N18.3 stopped on 1 October 2020\n    kidney_report.sql:4" in output
 
 
 def test_json(capsys):
     main(["scan", CLINIC, "--date", "2027-04-01", "--json"])
     report = json.loads(capsys.readouterr().out)
-    assert [f["code"] for f in report["discontinued"]] == ["L30.8", "M54.5"]
-    assert report["discontinued"][0]["replacements"][0]["code"] == "L30.81"
-    assert report["left_alone"][0]["code"] == "N18.3"
+    assert [f["code"] for f in report["errors"]["discontinued"]] == ["L30.8", "M54.5"]
+    assert report["errors"]["discontinued"][0]["replacements"][0]["code"] == "L30.81"
+    assert report["notes"]["beside_replacement"][0]["code"] == "N18.3"
+
+
+def test_notes_do_not_fail(tmp_path):
+    (tmp_path / "a.py").write_text("icd = 'L30.8'")
+    assert main(["scan", str(tmp_path), "--date", "2026-12-29"]) == CLEAN
 
 
 def test_clean(tmp_path, capsys):

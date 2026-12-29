@@ -1,15 +1,23 @@
 """Checks every file of a project against the code lists."""
 
 from collections import defaultdict
+from collections.abc import Hashable
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+from typing import Generic, TypeVar
 
-from medcode_lint.codebook import Codebook, Discontinued
-from medcode_lint.finder import find_codes
+from medcode_lint.codebook import FULL_LENGTH, Added, Codebook, Discontinued, Reworded, plain_words
+from medcode_lint.finder import Place, find_codes
 from medcode_lint.settings import Settings
 from medcode_lint.walk import project_files
 
 MAX_BYTES = 20_000_000
+LIST_SIZE = 1_000
+MOSTLY_SHORT = 0.01
+NEARBY = 200
+
+T = TypeVar("T", bound=Hashable)
 
 
 @dataclass(frozen=True)
@@ -20,48 +28,121 @@ class Location:
 
 
 @dataclass(frozen=True)
-class Finding:
-    code: Discontinued
+class Finding(Generic[T]):
+    about: T
     locations: tuple[Location, ...]
+
+
+@dataclass(frozen=True)
+class OldList:
+    """A file that holds a long list of codes, reported once instead of code by code."""
+
+    file: str
+    codes: int
+    closest: date
+    discontinued: tuple[str, ...]
 
 
 @dataclass
 class Result:
     files: int = 0
     codes: int = 0
-    findings: list[Finding] = field(default_factory=list)
-    kept: list[Finding] = field(default_factory=list)
+    old_lists: list[OldList] = field(default_factory=list)
+    discontinued: list[Finding[Discontinued]] = field(default_factory=list)
+    ending: list[Finding[Discontinued]] = field(default_factory=list)
+    beside_replacement: list[Finding[Discontinued]] = field(default_factory=list)
+    missing: list[Finding[Added]] = field(default_factory=list)
+    reworded: list[Finding[Reworded]] = field(default_factory=list)
     unread: list[str] = field(default_factory=list)
+
+    @property
+    def has_errors(self) -> bool:
+        return bool(self.discontinued or self.old_lists)
+
+
+class Scanner:
+    def __init__(self, settings: Settings, codebook: Codebook) -> None:
+        self.day = settings.day
+        self.settings = settings
+        self.codebook = codebook
+        self.result = Result()
+        self._seen: set[str] = set()
+        self._found: dict[str, dict[Hashable, list[Location]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+
+    def scan(self, root: Path) -> Result:
+        for path in project_files(root, self.settings.skip, self.settings.skip_tests):
+            name = path.name if path == root else path.relative_to(root).as_posix()
+            text = _read(path)
+            if text is None:
+                self.result.unread.append(name)
+            else:
+                self.result.files += 1
+                self._check(name, text)
+        self.result.codes = len(self._seen)
+        for kind, groups in self._found.items():
+            ordered = sorted(groups, key=lambda about: about.code)
+            setattr(self.result, kind, [Finding(a, tuple(groups[a])) for a in ordered])
+        return self.result
+
+    def _check(self, name: str, text: str) -> None:
+        codes = find_codes(text, self.codebook)
+        present = set(codes)
+        self._seen |= present
+        checked = {code: at for code, at in codes.items() if code not in self.settings.ignored}
+        old = {
+            code: gone
+            for code in checked
+            if (gone := self.codebook.discontinued(code, self.day)) is not None
+        }
+        beside = {c for c, gone in old.items() if not present.isdisjoint(gone.replacements)}
+
+        if len(codes) >= LIST_SIZE:
+            self._check_list(name, codes, sorted(old.keys() - beside))
+            return
+        for code, gone in old.items():
+            kind = "beside_replacement" if code in beside else "discontinued"
+            self._add(kind, gone, name, checked[code])
+        for code, places in checked.items():
+            if ending := self.codebook.ending(code, self.day):
+                self._add("ending", ending, name, places)
+            self._check_wording(code, name, text, places)
+        for added in self.codebook.added_to_group(present, self.day):
+            if added.code not in self.settings.ignored:
+                self._add("missing", added, name, codes[added.siblings[-1]][:1])
+
+    def _check_list(self, name: str, codes: dict[str, list[Place]], old: list[str]) -> None:
+        # The official tables leave out the seventh character, so its absence says nothing there.
+        if sum(len(code) == FULL_LENGTH for code in codes) < len(codes) * MOSTLY_SHORT:
+            old = [code for code in old if not self._only_needs_seventh(code)]
+        if old:
+            closest = self.codebook.closest_release(set(codes), self.day)
+            self.result.old_lists.append(OldList(name, len(codes), closest, tuple(old)))
+
+    def _only_needs_seventh(self, code: str) -> bool:
+        replacements = self.codebook.replacements(code, self.day)
+        return bool(replacements) and all(len(new) == FULL_LENGTH for new in replacements)
+
+    def _check_wording(self, code: str, name: str, text: str, places: list[Place]) -> None:
+        if not self.codebook.is_current(code, self.day):
+            return
+        for reworded in self.codebook.rewordings(code, self.day):
+            using = [p for p in places if _uses_old_title(reworded, text, p.offset)]
+            if using:
+                self._add("reworded", reworded, name, using)
+
+    def _add(self, kind: str, about: Hashable, name: str, places: list[Place]) -> None:
+        self._found[kind][about].extend(Location(name, p.line, p.column) for p in places)
 
 
 def scan(root: Path, settings: Settings, codebook: Codebook) -> Result:
-    result = Result()
-    seen: set[str] = set()
-    problems: dict[Discontinued, list[Location]] = defaultdict(list)
-    kept: dict[Discontinued, list[Location]] = defaultdict(list)
+    return Scanner(settings, codebook).scan(root)
 
-    for path in project_files(root, settings.skip, settings.skip_tests):
-        name = path.name if path == root else path.relative_to(root).as_posix()
-        text = _read(path)
-        if text is None:
-            result.unread.append(name)
-            continue
-        result.files += 1
-        codes = find_codes(text, codebook)
-        seen.update(codes)
-        for code, places in codes.items():
-            old = codebook.discontinued(code, settings.day)
-            if old is None or code in settings.ignored:
-                continue
-            # A list with both the old code and its replacement keeps the old one on purpose.
-            on_purpose = any(new in codes for new in old.replacements)
-            group = kept if on_purpose else problems
-            group[old].extend(Location(name, p.line, p.column) for p in places)
 
-    result.codes = len(seen)
-    result.findings = _sorted(problems)
-    result.kept = _sorted(kept)
-    return result
+def _uses_old_title(reworded: Reworded, text: str, offset: int) -> bool:
+    nearby = plain_words(text[max(0, offset - NEARBY) : offset + NEARBY + len(reworded.old)])
+    return plain_words(reworded.old) in nearby and plain_words(reworded.new) not in nearby
 
 
 def _read(path: Path) -> str | None:
@@ -71,7 +152,3 @@ def _read(path: Path) -> str | None:
         return path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-
-
-def _sorted(groups: dict[Discontinued, list[Location]]) -> list[Finding]:
-    return [Finding(old, tuple(groups[old])) for old in sorted(groups, key=lambda o: o.code)]

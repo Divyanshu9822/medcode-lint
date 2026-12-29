@@ -43,7 +43,7 @@ def _scan(args: argparse.Namespace) -> int:
             "Update medcode-lint to check against the latest one.",
             file=sys.stderr,
         )
-    return FOUND if result.findings else CLEAN
+    return FOUND if result.has_errors else CLEAN
 
 
 def next_release(newest: date) -> date:
