@@ -16,7 +16,7 @@ uv run medcode-lint scan examples/clinic
 ```
 
 ```
-Checked 7 codes in 2 files.
+Checked 8 codes in 2 files.
 
 ERRORS
 
