@@ -48,5 +48,39 @@ def test_before_the_first_list(codebook):
         codebook.discontinued("M545", date(2015, 9, 30))
 
 
+def test_next_update(codebook):
+    ending = codebook.ending("L308", TODAY)
+    assert (ending.since, ending.replacements) == (date(2027, 4, 1), ("L3081", "L3089"))
+    assert codebook.ending("E119", TODAY) is None
+    assert codebook.ending("M545", TODAY) is None
+
+
+def test_new_codes_in_a_group(codebook):
+    before = {c for c in codebook.codes(date(2020, 10, 1)) if c.startswith("F32")}
+    assert [new.code for new in codebook.added_to_group(before, TODAY)] == ["F32A"]
+    assert codebook.added_to_group(before, date(2021, 9, 30)) == []
+    assert codebook.added_to_group(before - {"F320"}, TODAY) == []
+
+
+def test_rewordings_skip_punctuation(codebook):
+    assert codebook.rewordings("Z6841", TODAY) == []
+    assert "Irritable bowel syndrome without diarrhea" in [
+        changed.old for changed in codebook.rewordings("K589", TODAY)
+    ]
+
+
+@pytest.mark.parametrize("number", range(3, 18))
+def test_dates_a_whole_list(codebook, number):
+    day = codebook.releases[number]
+    closest = codebook.closest_release(codebook.codes(day), date(2027, 4, 1))
+    assert codebook.codes(closest) == codebook.codes(day)
+
+
+def test_dates_part_of_a_list(codebook):
+    part = {c for c in codebook.codes(date(2021, 10, 1)) if c[0] in "CDEFI"}
+    closest = codebook.closest_release(part, TODAY)
+    assert date(2021, 1, 1) <= closest <= date(2022, 4, 1)
+
+
 def test_dotted():
     assert [dotted("I10"), dotted("M545"), dotted("S72001A")] == ["I10", "M54.5", "S72.001A"]
