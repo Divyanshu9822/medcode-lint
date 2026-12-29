@@ -90,10 +90,6 @@ effective = 2026-10-01
 url = "https://www.cms.gov/files/zip/2027-code-descriptions-tabular-order.zip"
 sha256 = "91c6c9d1117764ce72375a0f3a5493b1725dafbc1ab283b55799076c9e194965"
 
-[[release]]
-effective = 2027-04-01
-url = "https://www.cms.gov/files/zip/april-1-2027-code-descriptions-tabular-order.zip"
-sha256 = "af09b1a35ba11550c5c396538212e56612c938612eeb5061111abc76e28026b3"
 
 [[conversion]]
 url = "https://www.cms.gov/files/zip/2027-conversion-table.zip"
