@@ -10,10 +10,15 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.system }}
     strategy:
+      fail-fast: false
       matrix:
+        system: [ubuntu-latest]
         python: ["3.11", "3.13"]
+        include:
+          - {system: windows-latest, python: "3.13"}
+          - {system: macos-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +32,11 @@ jobs:
       - run: uv run pytest
 
   action:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +55,7 @@ jobs:
           path: examples/clinic
           sarif: old.sarif
       - name: Check both results
+        shell: bash
         run: |
           test "${{ steps.old.outcome }}" = failure
           grep -q '"ruleId": "discontinued-code"' old.sarif
