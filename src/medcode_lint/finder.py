@@ -6,15 +6,14 @@ from collections import defaultdict
 from collections.abc import Container
 from dataclasses import dataclass
 
+# Each pattern starts with the letter and only then looks behind it, which is much faster.
 DOTTED = re.compile(
-    r"(?<![A-Za-z0-9.])([A-Z][0-9][0-9A-Z]\.[0-9A-Z]{1,4})(?![A-Za-z0-9]|\.[0-9]|[.]?[%*])"
+    r"([A-Z](?<![A-Za-z0-9.].)[0-9][0-9A-Z]\.[0-9A-Z]{1,4})(?![A-Za-z0-9]|\.[0-9]|[.]?[%*])"
 )
 PLAIN = re.compile(
-    r"""(?:^|(?<=["',;|	 ]))([A-Z][0-9][0-9A-Z]{2,5})(?=["',;|	
- ]|$)""",
-    re.MULTILINE,
+    r"""([A-Z](?<![^"',;|\t \n].)[0-9][0-9A-Z]{2,5})(?=["',;|\t\r ]|$)""", re.MULTILINE
 )
-SHORT = re.compile(r"""(?:^|(?<=["',;|\t]))([A-Z][0-9][0-9A-Z])(?=["',;|\t\r]|$)""", re.MULTILINE)
+SHORT = re.compile(r"""([A-Z](?<![^"',;|\t\n].)[0-9][0-9A-Z])(?=["',;|\t\r]|$)""", re.MULTILINE)
 PREFIX_CHECK = re.compile(r"""(starts_?with|has_?prefix)\s*\(\s*["']$""", re.IGNORECASE)
 MENTIONS_CODES = re.compile(r"icd|diagnos|\bdx", re.IGNORECASE)
 IGNORE = "medcode-lint: ignore"

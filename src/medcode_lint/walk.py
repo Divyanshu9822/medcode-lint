@@ -73,27 +73,28 @@ def project_files(root: Path, skip: tuple[str, ...], skip_tests: bool) -> Iterat
     if root.is_file():
         yield root
         return
-    for folder, folders, names in os.walk(root):
-        here = Path(folder)
+    base = os.fspath(root)
+    for folder, folders, names in os.walk(base):
+        inside = os.path.relpath(folder, base).replace(os.sep, "/")
+        prefix = "" if inside == "." else f"{inside}/"
         folders[:] = sorted(
             name
             for name in folders
             if not name.startswith(".")
             and name not in NEVER
             and not (skip_tests and name.lower() in TEST_FOLDERS)
-            and not is_skipped((here / name).relative_to(root), skip)
+            and not is_skipped(prefix + name, skip)
         )
         for name in sorted(names):
-            path = here / name
+            path = os.path.join(folder, name)
             if (
-                path.suffix.lower() in FILE_TYPES
-                and not path.is_symlink()
+                os.path.splitext(name)[1].lower() in FILE_TYPES
                 and not (skip_tests and TEST_FILE.search(name))
-                and not is_skipped(path.relative_to(root), skip)
+                and not is_skipped(prefix + name, skip)
+                and not os.path.islink(path)
             ):
-                yield path
+                yield Path(path)
 
 
-def is_skipped(path: Path, skip: tuple[str, ...]) -> bool:
-    text = path.as_posix()
-    return any(text == p.strip("/") or fnmatch(text, p) for p in skip)
+def is_skipped(path: str, skip: tuple[str, ...]) -> bool:
+    return any(path == p.strip("/") or fnmatch(path, p) for p in skip)
