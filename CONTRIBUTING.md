@@ -4,11 +4,30 @@
 
 ## Reporting a wrong or missing result
 
-Say which line of code it was about, what medcode-lint said and what you expected. Add the output of `medcode-lint --version`.
+Say which line of code it was about, what MedCode Lint said and what you expected. Add the output of `medcode-lint --version`.
 
 If you think a code list itself is wrong, link the CDC or CMS page that shows it.
 
+## How it works
+
+1. `walk.py` picks the files to read.
+2. `finder.py` finds the diagnosis codes in each file, and ignores text that only looks like one.
+3. `codebook.py` knows every code since 2015: when it started, when it stopped and what replaced it.
+4. `scan.py` compares the two and sorts the result into errors and notes.
+5. `reports/` writes the result as text, JSON, SARIF or GitHub marks.
+
+| Also in `src/medcode_lint` | |
+|---|---|
+| `cli.py` | the command and its options |
+| `settings.py` | reads `medcode-lint.toml` |
+| `changes.py` | asks git which lines are new |
+| `data/` | the code lists, built by `tools/build_codes.py` and never edited by hand |
+
+`action.yml` and `tools/run_action.sh` are the GitHub Action.
+
 ## Changing the code
+
+Fork the repository, make a branch, then:
 
 ```
 uv sync
@@ -17,7 +36,9 @@ uv run ruff check .
 uv run ruff format .
 ```
 
-Add a test for what you change. The tool has no dependencies, and new ones need a good reason.
+Add a test for what you change, and open a pull request. The tests run there on Linux, Windows and macOS, and have to pass before it is merged. For a bigger change, open an issue first so we can agree on it.
+
+The tool has no dependencies, and new ones need a good reason.
 
 ## Keeping it up to date
 
