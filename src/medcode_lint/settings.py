@@ -39,7 +39,7 @@ class Settings:
 def read_settings(path: Path) -> Settings:
     try:
         content = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise ValueError(f"{path}: {error}") from error
     unknown = content.keys() - {f.name for f in fields(Settings)}
     if unknown:

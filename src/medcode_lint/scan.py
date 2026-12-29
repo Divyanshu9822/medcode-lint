@@ -1,5 +1,6 @@
 """Checks every file of a project against the code lists."""
 
+from codecs import BOM_UTF16_BE, BOM_UTF16_LE
 from collections import defaultdict
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass, field
@@ -175,6 +176,9 @@ def _read(path: Path) -> str | None:
     try:
         if path.stat().st_size > MAX_BYTES:
             return None
-        return path.read_text(encoding="utf-8", errors="replace")
+        content = path.read_bytes()
     except OSError:
         return None
+    encoding = "utf-16" if content.startswith((BOM_UTF16_LE, BOM_UTF16_BE)) else "utf-8-sig"
+    text = content.decode(encoding, errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")

@@ -92,6 +92,7 @@ def project_files(root: Path, skip: tuple[str, ...], skip_tests: bool) -> Iterat
                 and not (skip_tests and TEST_FILE.search(name))
                 and not is_skipped(prefix + name, skip)
                 and not os.path.islink(path)
+                and os.path.isfile(path)
             ):
                 yield Path(path)
 

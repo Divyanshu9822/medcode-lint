@@ -1,4 +1,7 @@
+import os
 from datetime import date
+
+import pytest
 
 from medcode_lint.scan import Location, scan
 from medcode_lint.settings import Settings
@@ -83,3 +86,16 @@ def test_a_current_list_is_fine(project, codebook):
     text = "\n".join(sorted(now))
     table = "\n".join(sorted({code[:6] for code in now}))
     assert not scan(project(a_dot_csv=text, b_dot_csv=table), ON, codebook).has_errors
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-8-sig", "latin-1"])
+def test_encodings(tmp_path, codebook, encoding):
+    (tmp_path / "a.csv").write_text("icd\nM54.5\nE11.9\n", encoding=encoding)
+    [found] = scan(tmp_path, ON, codebook).discontinued
+    assert found.locations[0].line == 2
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_skips_files_that_never_end(tmp_path, codebook):
+    os.mkfifo(tmp_path / "pipe.py")
+    assert scan(tmp_path, ON, codebook).files == 0
