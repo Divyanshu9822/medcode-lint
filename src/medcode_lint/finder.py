@@ -14,6 +14,8 @@ PLAIN = re.compile(
  ]|$)""",
     re.MULTILINE,
 )
+SHORT = re.compile(r"""(?:^|(?<=["',;|\t]))([A-Z][0-9][0-9A-Z])(?=["',;|\t\r]|$)""", re.MULTILINE)
+PREFIX_CHECK = re.compile(r"""(starts_?with|has_?prefix)\s*\(\s*["']$""", re.IGNORECASE)
 MENTIONS_CODES = re.compile(r"icd|diagnos|\bdx", re.IGNORECASE)
 IGNORE = "medcode-lint: ignore"
 
@@ -26,6 +28,7 @@ MOSTLY_KNOWN = 0.8
 class Place:
     line: int
     column: int
+    offset: int
 
 
 def find_codes(text: str, known: Container[str]) -> dict[str, list[Place]]:
@@ -33,24 +36,34 @@ def find_codes(text: str, known: Container[str]) -> dict[str, list[Place]]:
 
     M54.5 could also be a part number or a version, so a file needs a few known codes, or some
     mention of diagnoses, before any of them count. Codes written without the dot look like many
-    other things and need stronger evidence.
+    other things and need stronger evidence. Codes of three characters, such as R05, are only read
+    from files that already passed.
     """
     dotted = _matches(DOTTED, text)
     real = {code: starts for code, starts in dotted.items() if code in known}
     if real:
         trusted = len(real) >= FEW_CODES or MENTIONS_CODES.search(text)
-        return _places(real, text) if trusted else {}
+        return _with_short(real, text, known) if trusted else {}
 
     plain = _matches(PLAIN, text)
     real = {code: starts for code, starts in plain.items() if code in known}
     enough = len(real) >= ENOUGH_PLAIN_CODES and len(real) >= MOSTLY_KNOWN * len(plain)
-    return _places(real, text) if enough else {}
+    return _with_short(real, text, known) if enough else {}
+
+
+def _with_short(
+    real: dict[str, list[int]], text: str, known: Container[str]
+) -> dict[str, list[Place]]:
+    short = {code: starts for code, starts in _matches(SHORT, text).items() if code in known}
+    return _places({**real, **short}, text)
 
 
 def _matches(pattern: re.Pattern[str], text: str) -> dict[str, list[int]]:
     found = defaultdict(list)
     for match in pattern.finditer(text):
-        found[match[1].replace(".", "")].append(match.start(1))
+        start = match.start(1)
+        if not PREFIX_CHECK.search(text, max(0, start - 20), start):
+            found[match[1].replace(".", "")].append(start)
     return found
 
 
@@ -64,7 +77,7 @@ def _places(codes: dict[str, list[int]], text: str) -> dict[str, list[Place]]:
             line = bisect_left(ends, start)
             if line not in ignored:
                 before = ends[line - 1] if line else -1
-                places.append(Place(line + 1, start - before))
+                places.append(Place(line + 1, start - before, start))
         if places:
             found[code] = places
     return found
