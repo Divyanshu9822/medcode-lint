@@ -10,10 +10,14 @@ medcode-lint reads your project, compares every diagnosis code with the official
 
 ## Try it
 
+You need [uv](https://docs.astral.sh/uv/).
+
 ```
-uv sync
-uv run medcode-lint scan examples/clinic
+uv tool install git+https://github.com/Divyanshu9822/medcode-lint
+medcode-lint scan path/to/your/project
 ```
+
+Or clone this repository and run `uv run medcode-lint scan examples/clinic`:
 
 ```
 Checked 8 codes in 2 files.
@@ -113,6 +117,7 @@ It checks the codes your software uses today, not your patients' history. A visi
 - Codes without the dot (`M545`) are only read from files that are clearly lists of codes.
 - Patterns such as `M54.5%` and `startsWith("M54.5")` are ignored, because they still match the new codes.
 - It reports codes wherever it finds them, including made-up patients in a setup script. Skip folders you don't care about.
+- Files over 20 MB are listed in the report but not checked.
 - Procedure codes, drugs and labs are not checked yet.
 
 ## Where the lists come from
@@ -127,6 +132,10 @@ The build stops if the number of codes added or removed differs from the counts 
 
 If your copy is missing a list that should be out by now, medcode-lint says so.
 
+## Problems and ideas
+
+Open an issue, but never include real patient data. [CONTRIBUTING.md](CONTRIBUTING.md) explains what helps, and how the project is kept up to date.
+
 ## License
 
-Apache 2.0.
+Apache 2.0. See [NOTICE](NOTICE) for the code lists.

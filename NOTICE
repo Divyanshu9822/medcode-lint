@@ -1,0 +1,11 @@
+medcode-lint
+Copyright 2026 Divyanshu Prasad
+
+The code is under the Apache License 2.0.
+
+src/medcode_lint/data/icd10cm.json.gz is made from the ICD-10-CM files published by
+the Centers for Disease Control and Prevention (CDC) and the Centers for Medicare &
+Medicaid Services (CMS). tools/sources.toml lists every file. ICD-10-CM is based on
+ICD-10, which is copyrighted by the World Health Organization (WHO).
+
+The CDC, CMS and WHO have not reviewed or endorsed this project.
