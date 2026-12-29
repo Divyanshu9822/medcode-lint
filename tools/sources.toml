@@ -1,0 +1,100 @@
+# Official ICD-10-CM files from the CDC and CMS. "effective" is the first day a list applies.
+
+[[release]]
+effective = 2015-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2016/ICD10CM_FY2016_code_descriptions.zip"
+sha256 = "89a04f5c03754ae72a76e5a751a712f570ae38ba592c032c146dc96ff9f49c89"
+
+[[release]]
+effective = 2016-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2017/icd10cm_order_2017.txt"
+sha256 = "f3540a91e0186a4f963875f755e6b7b3b0e9251bf647a3c515102df8f541b47f"
+
+[[release]]
+effective = 2017-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2018/2018-ICD-10-Code-Order-Descriptions.zip"
+sha256 = "9be0496f74887b563029569579ca345d091c31547cc81973e3725a212d0cce78"
+
+[[release]]
+effective = 2018-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2019/icd10cm_order_2019.txt"
+sha256 = "c3d6a88945ba1416848f6f7bea738d382484a8c469dff585e58172b9a573aeb4"
+
+[[release]]
+effective = 2019-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2020/icd10cm_order_2020.txt"
+sha256 = "80991e20ffb60086ba0340572dd0e3e2248c6647c31a06fadcb30b419dac02bc"
+
+[[release]]
+effective = 2020-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2021/icd10cm_order_2021.txt"
+sha256 = "4f13fe608a039d01eab8ae417d69b351160fb1eb2256d4586f8d9f56a197899b"
+
+[[release]]
+effective = 2021-01-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2021/icd10cm-codes-order-Jan-2021.zip"
+sha256 = "dffa100f5bc7e588cca63257c0da0668094b31ba9812283eba893d082d2e909f"
+
+[[release]]
+effective = 2021-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2022/icd10cm_order_2022.txt"
+sha256 = "6fd40ef6ab4860d3299578bf15fa7e2dba17d271efc3929c56b3353a45f22cc7"
+
+[[release]]
+effective = 2022-04-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2022/Code%20Descriptions%20zip.zip"
+sha256 = "bab2b3b041cf4b999f8380f3198c1dd6ca404ba7d5513ec60efc813a97f7c214"
+
+[[release]]
+effective = 2022-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2023/icd10-Order-CodeFiles2023.zip"
+sha256 = "a7bfd4511dc154bff96fe0ced5fcd633bd26f997ccd6ae386f5c24595e1789b5"
+
+[[release]]
+effective = 2023-04-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/April-1-2023-Update/icd10cm-code%20descriptions-%20April%201%202023.zip"
+sha256 = "ec693d01f562e83eaf20c2b73bba3b32e5591e8fe42f9b74e85b3c6ead0feacb"
+
+[[release]]
+effective = 2023-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2024/icd10cm-CodesDescriptions-2024.zip"
+sha256 = "a3f3d21bfced02ce422699dbc10b952594783b12674bd2c133e8221ba3b5c260"
+
+[[release]]
+effective = 2024-04-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2024-Update/icd10cm-Codes-Descriptions-April-2024.zip"
+sha256 = "e02044ee1e6b1ac9612653607eb349fe58fc4740347cb322da973860f110a59c"
+
+[[release]]
+effective = 2024-10-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2025/ICD10-CM%20Code%20Descriptions%202025.zip"
+sha256 = "5a9ff9e18d90a9979a144559a93e377624795369123cebf76817c44f565f0c60"
+
+[[release]]
+effective = 2025-04-01
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2025-Update/Code-desciptions-April-2025.zip"
+sha256 = "9a15549b51254e46cdd482ba7d9747921070ed6070af7df4a6052978800a8767"
+
+[[release]]
+effective = 2025-10-01
+url = "https://www.cms.gov/files/zip/2026-code-descriptions-tabular-order.zip"
+sha256 = "55a9124a27ca78a4a5c41e1101eda064ec2e08d105ff9e78d1fbd1a83298ef11"
+
+[[release]]
+effective = 2026-04-01
+url = "https://www.cms.gov/files/zip/april-1-2026-code-descriptions-tabular-order.zip"
+sha256 = "4fd9d8b37f02ab42827c7e7be30595c005b0cc3a6bae7a515e3f4c86b6918688"
+
+[[release]]
+effective = 2026-10-01
+url = "https://www.cms.gov/files/zip/2027-code-descriptions-tabular-order.zip"
+sha256 = "91c6c9d1117764ce72375a0f3a5493b1725dafbc1ab283b55799076c9e194965"
+
+[[release]]
+effective = 2027-04-01
+url = "https://www.cms.gov/files/zip/april-1-2027-code-descriptions-tabular-order.zip"
+sha256 = "af09b1a35ba11550c5c396538212e56612c938612eeb5061111abc76e28026b3"
+
+[[conversion]]
+url = "https://www.cms.gov/files/zip/2027-conversion-table.zip"
+sha256 = "9478b8f95e137177e18be3df906c35566674b16313b12740d9e8e3778cb0e67a"
