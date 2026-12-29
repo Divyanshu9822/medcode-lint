@@ -74,7 +74,7 @@ def test_odd_file_names(tmp_path):
         for name in (b"caf\xff.py", "\u75c5\u540d.py".encode()):
             with open(os.path.join(folder, name), "w") as file:
                 file.write("icd = 'M54.5'")
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         pytest.skip("this system does not allow such names")
     summary, report = tmp_path / "summary.md", tmp_path / "out.sarif"
     command = [sys.executable, "-m", "medcode_lint.cli", "scan", str(tmp_path), "--github"]

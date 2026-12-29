@@ -70,7 +70,10 @@ def _tell(level: str, message: str, github: bool) -> None:
 
 def _from_here(folder: Path) -> str:
     """What to put before a file name so that it is found from the current folder."""
-    path = Path(os.path.relpath(folder)).as_posix()
+    try:
+        path = Path(os.path.relpath(folder)).as_posix()
+    except ValueError:  # another drive on Windows
+        path = folder.resolve().as_posix()
     return "" if path == "." else f"{path}/"
 
 
