@@ -58,6 +58,39 @@ Notes are for information.
 
 The exit code is 1 when there are errors, 0 when there are none and 2 when the check could not run. Notes never change it. `--json` prints the full result, `--date 2025-10-01` checks against the list of another day.
 
+## Use it on GitHub
+
+Add this as `.github/workflows/medcode-lint.yml`. It checks every pull request and marks the lines that need a change.
+
+```yaml
+name: Medical codes
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: Divyanshu9822/medcode-lint@v0.3.0
+        with:
+          only-new: true
+```
+
+With `only-new: true`, a pull request only fails for codes on lines it adds or edits, so an older project can start without fixing everything first. Leave it out to check the whole project every time.
+
+| Input | Meaning | Default |
+|---|---|---|
+| `path` | folder or file to check | the whole project |
+| `only-new` | in pull requests, only report added or edited lines | `false` |
+| `sarif` | write a SARIF report here, for GitHub code scanning | none |
+
+GitHub marks at most ten errors and ten notes. The job summary has the full report.
+
+On your own machine, `--changed-since main` does the same as `only-new` for your branch, and `--sarif report.sarif` writes the SARIF file.
+
 ## Settings
 
 Put a `medcode-lint.toml` in the folder you scan. Every setting is optional.
