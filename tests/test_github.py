@@ -1,8 +1,13 @@
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
+
 from medcode_lint.cli import CLEAN, FAILED, FOUND, main
-from medcode_lint.reports import as_github
+from medcode_lint.reports import as_github, as_sarif
 
 ROOT = Path(__file__).parent.parent
 SCAN = ["scan", "examples/clinic", "--date", "2026-12-29"]
@@ -53,6 +58,33 @@ def test_sarif(monkeypatch, tmp_path, capsys):
     assert (first["ruleId"], first["level"]) == ("discontinued-code", "error")
     assert place["artifactLocation"]["uri"] == "examples/clinic/billing.js"
     assert place["region"]["startLine"] == 4
+
+
+def test_sarif_is_limited(tmp_path):
+    (tmp_path / "x.py").write_text("icd = 'M54.5'\n" * (as_sarif.MOST_RESULTS + 1))
+    report = tmp_path / "out.sarif"
+    main(["scan", str(tmp_path), "--sarif", str(report)])
+    results = json.loads(report.read_text(encoding="utf-8"))["runs"][0]["results"]
+    assert len(results) == as_sarif.MOST_RESULTS
+
+
+def test_odd_file_names(tmp_path):
+    folder = os.fsencode(tmp_path)
+    try:
+        for name in (b"caf\xff.py", "\u75c5\u540d.py".encode()):
+            with open(os.path.join(folder, name), "w") as file:
+                file.write("icd = 'M54.5'")
+    except OSError:
+        pytest.skip("this system does not allow such names")
+    summary, report = tmp_path / "summary.md", tmp_path / "out.sarif"
+    command = [sys.executable, "-m", "medcode_lint.cli", "scan", str(tmp_path), "--github"]
+    done = subprocess.run(
+        [*command, "--sarif", str(report)],
+        env={**os.environ, "GITHUB_STEP_SUMMARY": str(summary), "PYTHONIOENCODING": "ascii"},
+        capture_output=True,
+    )
+    assert done.returncode == FOUND, done.stderr
+    assert done.stdout.count(b"\n::error ") == 2
 
 
 def test_sarif_without_findings(tmp_path):

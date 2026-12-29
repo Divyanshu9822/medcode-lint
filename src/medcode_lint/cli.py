@@ -17,6 +17,9 @@ CLEAN, FOUND, FAILED = 0, 1, 2
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
+    # Windows pipes and odd file names would otherwise stop the report halfway.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     args = _parser().parse_args(arguments)
     try:
         return _scan(args)
@@ -47,7 +50,7 @@ def _scan(args: argparse.Namespace) -> int:
         text = as_text.render(result, codebook, settings.day)
         print(as_github.render(result, text, base) if args.github else text)
         if args.github and (summary := os.environ.get("GITHUB_STEP_SUMMARY")):
-            with open(summary, "a", encoding="utf-8") as file:
+            with open(summary, "a", encoding="utf-8", errors="backslashreplace") as file:
                 file.write(as_github.summary(text))
 
     if settings.day >= next_release(codebook.releases[-1]):
