@@ -1,0 +1,41 @@
+name: New code lists
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - id: look
+        run: |
+          uv run python tools/find_new_lists.py > added.txt
+          if [ -s added.txt ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.look.outputs.found == 'true'
+        run: |
+          uv run python tools/build_codes.py
+          uv run pytest
+      - if: steps.look.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="code-lists-$(sha256sum tools/sources.toml | cut -c1-8)"
+          if git ls-remote --exit-code origin "$branch"; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add tools/sources.toml src/medcode_lint/data
+          git commit -m "Add new code lists"
+          git push origin "$branch"
+          gh pr create --head "$branch" --title "Add new code lists" --body-file added.txt
