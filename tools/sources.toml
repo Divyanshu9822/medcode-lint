@@ -94,3 +94,8 @@ sha256 = "91c6c9d1117764ce72375a0f3a5493b1725dafbc1ab283b55799076c9e194965"
 [[conversion]]
 url = "https://www.cms.gov/files/zip/2027-conversion-table.zip"
 sha256 = "9478b8f95e137177e18be3df906c35566674b16313b12740d9e8e3778cb0e67a"
+
+[[release]]
+effective = 2027-04-01
+url = "https://www.cms.gov/files/zip/april-1-2027-code-descriptions-tabular-order.zip"
+sha256 = "af09b1a35ba11550c5c396538212e56612c938612eeb5061111abc76e28026b3"
