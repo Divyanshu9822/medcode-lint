@@ -18,6 +18,8 @@ uv run medcode-lint scan examples/clinic
 ```
 Checked 7 codes in 2 files.
 
+ERRORS
+
 M54.5  Low back pain
   was discontinued on 1 October 2021
   replaced by
@@ -27,20 +29,34 @@ M54.5  Low back pain
   found in
     billing.js:4
 
-1 discontinued code in 1 place.
+NOTES
 
-Left alone because the replacement is in the same file: N18.3.
+Discontinued in the next update
+  L30.8 stops on 1 April 2027, use L30.81, L30.89
+    billing.js:5
+
+Discontinued, but the replacement is in the same file
+  N18.3 stopped on 1 October 2020
+    kidney_report.sql:4
+
+Found 1 discontinued code in 1 place.
 ```
 
-To see what the next update will break, give it a date:
+## What it reports
 
-```
-uv run medcode-lint scan examples/clinic --date 2027-04-01
-```
+Errors are codes that are discontinued today.
 
-That also reports L30.8, which is split in two on 1 April 2027.
+- A discontinued code, with its replacements and every place it is used.
+- An old code list. A file with 1,000 codes or more is reported once, with the official list it looks closest to and how many of its codes are gone.
 
-`--json` prints the same result as JSON. The exit code is 0 when nothing was found, 1 when something was, and 2 when the check could not run.
+Notes are for information.
+
+- Codes that the next published update will discontinue.
+- Discontinued codes in a file that also has the replacement. Reports that cover several years need both, but sometimes the old one was just forgotten.
+- New codes in a group you use. If a list has every older code for depression but not F32.A, it may need a look.
+- Codes shown with an official description that has since changed.
+
+The exit code is 1 when there are errors, 0 when there are none and 2 when the check could not run. Notes never change it. `--json` prints the full result, `--date 2025-10-01` checks against the list of another day.
 
 ## Settings
 
@@ -60,11 +76,10 @@ To allow a code on a single line, add a comment with `medcode-lint: ignore`.
 
 It checks the codes your software uses today, not your patients' history. A visit from 2019 should keep its 2019 code, so skip folders that hold past records.
 
-- A file with both an old code and its replacement is left alone. Reports that cover several years need both.
 - A code is only counted when the file looks like it holds diagnosis codes. One stray `M54.5` in a parts list is not reported.
 - Codes without the dot (`M545`) are only read from files that are clearly lists of codes.
-- Patterns such as `M54.5%` are ignored, because they still match the new codes.
-- It can't tell a real list from made-up data in a setup script. Skip those yourself.
+- Patterns such as `M54.5%` and `startsWith("M54.5")` are ignored, because they still match the new codes.
+- It reports codes wherever it finds them, including made-up patients in a setup script. Skip folders you don't care about.
 - Procedure codes, drugs and labs are not checked yet.
 
 ## Where the lists come from
