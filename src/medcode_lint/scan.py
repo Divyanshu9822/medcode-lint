@@ -1,7 +1,7 @@
 """Checks every file of a project against the code lists."""
 
 from collections import defaultdict
-from collections.abc import Hashable
+from collections.abc import Hashable, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -41,6 +41,7 @@ class OldList:
     codes: int
     closest: date
     discontinued: tuple[str, ...]
+    place: Location
 
 
 @dataclass
@@ -61,10 +62,13 @@ class Result:
 
 
 class Scanner:
-    def __init__(self, settings: Settings, codebook: Codebook) -> None:
+    def __init__(
+        self, settings: Settings, codebook: Codebook, changed: Mapping[str, set[int]] | None
+    ) -> None:
         self.day = settings.day
         self.settings = settings
         self.codebook = codebook
+        self.changed = changed
         self.result = Result()
         self._seen: set[str] = set()
         self._found: dict[str, dict[Hashable, list[Location]]] = defaultdict(
@@ -74,6 +78,8 @@ class Scanner:
     def scan(self, root: Path) -> Result:
         for path in project_files(root, self.settings.skip, self.settings.skip_tests):
             name = path.name if path == root else path.relative_to(root).as_posix()
+            if self.changed is not None and not self.changed.get(name):
+                continue
             text = _read(path)
             if text is None:
                 self.result.unread.append(name)
@@ -90,7 +96,11 @@ class Scanner:
         codes = find_codes(text, self.codebook)
         present = set(codes)
         self._seen |= present
-        checked = {code: at for code, at in codes.items() if code not in self.settings.ignored}
+        checked = {
+            code: kept
+            for code, places in codes.items()
+            if code not in self.settings.ignored and (kept := self._on_changed_lines(name, places))
+        }
         old = {
             code: gone
             for code in checked
@@ -99,7 +109,7 @@ class Scanner:
         beside = {c for c, gone in old.items() if not present.isdisjoint(gone.replacements)}
 
         if len(codes) >= LIST_SIZE:
-            self._check_list(name, codes, sorted(old.keys() - beside))
+            self._check_list(name, codes, {c: checked[c] for c in sorted(old.keys() - beside)})
             return
         for code, gone in old.items():
             kind = "beside_replacement" if code in beside else "discontinued"
@@ -109,16 +119,26 @@ class Scanner:
                 self._add("ending", ending, name, places)
             self._check_wording(code, name, text, places)
         for added in self.codebook.added_to_group(present, self.day):
-            if added.code not in self.settings.ignored:
-                self._add("missing", added, name, codes[added.siblings[-1]][:1])
+            last = self._on_changed_lines(name, codes[added.siblings[-1]])
+            if last and added.code not in self.settings.ignored:
+                self._add("missing", added, name, last[:1])
 
-    def _check_list(self, name: str, codes: dict[str, list[Place]], old: list[str]) -> None:
+    def _on_changed_lines(self, name: str, places: list[Place]) -> list[Place]:
+        if self.changed is None:
+            return places
+        return [place for place in places if place.line in self.changed[name]]
+
+    def _check_list(
+        self, name: str, codes: dict[str, list[Place]], old: dict[str, list[Place]]
+    ) -> None:
         # The official tables leave out the seventh character, so its absence says nothing there.
         if sum(len(code) == FULL_LENGTH for code in codes) < len(codes) * MOSTLY_SHORT:
-            old = [code for code in old if not self._only_needs_seventh(code)]
+            old = {c: at for c, at in old.items() if not self._only_needs_seventh(c)}
         if old:
             closest = self.codebook.closest_release(set(codes), self.day)
-            self.result.old_lists.append(OldList(name, len(codes), closest, tuple(old)))
+            first = min((at[0] for at in old.values()), key=lambda place: place.offset)
+            place = Location(name, first.line, first.column)
+            self.result.old_lists.append(OldList(name, len(codes), closest, tuple(old), place))
 
     def _only_needs_seventh(self, code: str) -> bool:
         replacements = self.codebook.replacements(code, self.day)
@@ -136,8 +156,14 @@ class Scanner:
         self._found[kind][about].extend(Location(name, p.line, p.column) for p in places)
 
 
-def scan(root: Path, settings: Settings, codebook: Codebook) -> Result:
-    return Scanner(settings, codebook).scan(root)
+def scan(
+    root: Path,
+    settings: Settings,
+    codebook: Codebook,
+    changed: Mapping[str, set[int]] | None = None,
+) -> Result:
+    """Checks a project. With changed lines, only what is on those lines is reported."""
+    return Scanner(settings, codebook, changed).scan(root)
 
 
 def _uses_old_title(reworded: Reworded, text: str, offset: int) -> bool:
