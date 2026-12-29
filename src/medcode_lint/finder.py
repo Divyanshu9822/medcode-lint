@@ -1,0 +1,70 @@
+"""Finds diagnosis codes in the text of a file."""
+
+import re
+from bisect import bisect_left
+from collections import defaultdict
+from collections.abc import Container
+from dataclasses import dataclass
+
+DOTTED = re.compile(
+    r"(?<![A-Za-z0-9.])([A-Z][0-9][0-9A-Z]\.[0-9A-Z]{1,4})(?![A-Za-z0-9]|\.[0-9]|[.]?[%*])"
+)
+PLAIN = re.compile(
+    r"""(?:^|(?<=["',;|	 ]))([A-Z][0-9][0-9A-Z]{2,5})(?=["',;|	
+ ]|$)""",
+    re.MULTILINE,
+)
+MENTIONS_CODES = re.compile(r"icd|diagnos|\bdx", re.IGNORECASE)
+IGNORE = "medcode-lint: ignore"
+
+FEW_CODES = 3
+ENOUGH_PLAIN_CODES = 8
+MOSTLY_KNOWN = 0.8
+
+
+@dataclass(frozen=True)
+class Place:
+    line: int
+    column: int
+
+
+def find_codes(text: str, known: Container[str]) -> dict[str, list[Place]]:
+    """Known codes, without their dot, and where they are.
+
+    M54.5 could also be a part number or a version, so a file needs a few known codes, or some
+    mention of diagnoses, before any of them count. Codes written without the dot look like many
+    other things and need stronger evidence.
+    """
+    dotted = _matches(DOTTED, text)
+    real = {code: starts for code, starts in dotted.items() if code in known}
+    if real:
+        trusted = len(real) >= FEW_CODES or MENTIONS_CODES.search(text)
+        return _places(real, text) if trusted else {}
+
+    plain = _matches(PLAIN, text)
+    real = {code: starts for code, starts in plain.items() if code in known}
+    enough = len(real) >= ENOUGH_PLAIN_CODES and len(real) >= MOSTLY_KNOWN * len(plain)
+    return _places(real, text) if enough else {}
+
+
+def _matches(pattern: re.Pattern[str], text: str) -> dict[str, list[int]]:
+    found = defaultdict(list)
+    for match in pattern.finditer(text):
+        found[match[1].replace(".", "")].append(match.start(1))
+    return found
+
+
+def _places(codes: dict[str, list[int]], text: str) -> dict[str, list[Place]]:
+    ends = [match.start() for match in re.finditer(r"\n|\Z", text)]
+    ignored = {bisect_left(ends, m.start()) for m in re.finditer(re.escape(IGNORE), text)}
+    found = {}
+    for code, starts in codes.items():
+        places = []
+        for start in starts:
+            line = bisect_left(ends, start)
+            if line not in ignored:
+                before = ends[line - 1] if line else -1
+                places.append(Place(line + 1, start - before))
+        if places:
+            found[code] = places
+    return found
