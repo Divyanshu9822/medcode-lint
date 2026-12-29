@@ -2,6 +2,7 @@ from collections.abc import Callable
 from datetime import date
 
 from medcode_lint.codebook import Added, Codebook, Discontinued, Reworded, dotted
+from medcode_lint.reports.words import count, shortened, written
 from medcode_lint.scan import Finding, OldList, Result
 
 MOST_PLACES = 5
@@ -10,7 +11,7 @@ MOST_NOTES = 10
 
 
 def render(result: Result, codebook: Codebook, day: date) -> str:
-    parts = [f"Checked {_count(result.codes, 'code')} in {_count(result.files, 'file')}."]
+    parts = [f"Checked {count(result.codes, 'code')} in {count(result.files, 'file')}."]
     if result.has_errors:
         parts.append("ERRORS")
         parts += [_old_list(old) for old in result.old_lists]
@@ -31,27 +32,27 @@ def _summary(result: Result) -> str:
     if result.discontinued:
         places = sum(len(f.locations) for f in result.discontinued)
         found.append(
-            f"{_count(len(result.discontinued), 'discontinued code')} in {_count(places, 'place')}"
+            f"{count(len(result.discontinued), 'discontinued code')} in {count(places, 'place')}"
         )
     if result.old_lists:
-        found.append(_count(len(result.old_lists), "old code list"))
+        found.append(count(len(result.old_lists), "old code list"))
     return f"Found {' and '.join(found)}."
 
 
 def _old_list(old: OldList) -> str:
-    count = len(old.discontinued)
+    gone = len(old.discontinued)
     return (
         f"{old.file}\n"
-        f"  holds {old.codes:,} codes and looks closest to the list of {_day(old.closest)}\n"
-        f"  {_count(count, 'code')} in it {'is' if count == 1 else 'are'} discontinued: "
-        f"{_shortened([dotted(c) for c in old.discontinued], MOST_REPLACEMENTS)}"
+        f"  holds {old.codes:,} codes and looks closest to the list of {written(old.closest)}\n"
+        f"  {count(gone, 'code')} in it {'is' if gone == 1 else 'are'} discontinued: "
+        f"{shortened(old.discontinued)}"
     )
 
 
 def _discontinued(finding: Finding[Discontinued], codebook: Codebook, day: date) -> str:
     old = finding.about
     verb = "is discontinued from" if old.since > date.today() else "was discontinued on"
-    lines = [f"{dotted(old.code)}  {old.title}", f"  {verb} {_day(old.since)}"]
+    lines = [f"{dotted(old.code)}  {old.title}", f"  {verb} {written(old.since)}"]
     if old.replacements:
         lines.append("  replaced by")
         shown = old.replacements[:MOST_REPLACEMENTS]
@@ -81,17 +82,17 @@ def _notes(result: Result, codebook: Codebook, day: date) -> list[str]:
 
 def _ending(finding: Finding[Discontinued]) -> str:
     old = finding.about
-    new = _shortened([dotted(c) for c in old.replacements], MOST_REPLACEMENTS)
-    return f"{dotted(old.code)} stops on {_day(old.since)}" + (f", use {new}" if new else "")
+    new = shortened(old.replacements)
+    return f"{dotted(old.code)} stops on {written(old.since)}" + (f", use {new}" if new else "")
 
 
 def _kept(finding: Finding[Discontinued]) -> str:
-    return f"{dotted(finding.about.code)} stopped on {_day(finding.about.since)}"
+    return f"{dotted(finding.about.code)} stopped on {written(finding.about.since)}"
 
 
 def _missing(finding: Finding[Added]) -> str:
     new = finding.about
-    return f"{dotted(new.code)} {new.title}, added {_day(new.since)}"
+    return f"{dotted(new.code)} {new.title}, added {written(new.since)}"
 
 
 def _reworded(finding: Finding[Reworded]) -> str:
@@ -105,18 +106,5 @@ def _places(finding: Finding) -> list[str]:
     return lines + _more(len(finding.locations) - len(shown), "    ")
 
 
-def _more(count: int, indent: str) -> list[str]:
-    return [f"{indent}and {count} more"] if count > 0 else []
-
-
-def _shortened(items: list[str], most: int) -> str:
-    extra = len(items) - most
-    return ", ".join(items[:most]) + (f" and {extra} more" if extra > 0 else "")
-
-
-def _day(day: date) -> str:
-    return f"{day.day} {day:%B %Y}"
-
-
-def _count(number: int, noun: str) -> str:
-    return f"{number:,} {noun}{'' if number == 1 else 's'}"
+def _more(extra: int, indent: str) -> list[str]:
+    return [f"{indent}and {extra} more"] if extra > 0 else []
